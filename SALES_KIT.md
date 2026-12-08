@@ -1,9 +1,9 @@
 # Sales Kit - CloudSaver
 
 ## Ideal customer
-- Indian startup (seed to Series B) spending ?50k??10L/month on AWS.
-- No dedicated FinOps; infra managed by CTO/founding engineer.
-- Buyer: CTO / Founder / Head of Engineering. Reach on LinkedIn, Twitter/X, startup Slack/WhatsApp groups.
+- Startup or SMB spending $500?$15k/month on AWS/Azure.
+- No dedicated FinOps; infra managed by CTO/founding engineer/DevOps.
+- Buyer: CTO / Founder / Head of Engineering / DevOps lead. Reach on LinkedIn, X, communities, and founder groups.
 
 ## The offer (lead magnet)
 **Free 10-minute AWS Waste Scan (read-only).**
@@ -15,14 +15,14 @@ Deliverable: a PDF report showing ?You can save ?X/month on AWS? with exact fixe
 - One-time cleanup: **?15,000??40,000** for audit + fixing with the team.
 
 ## LinkedIn DM (connection request / first message)
-Hi <Name> ? I built a small tool for Indian startups that scans AWS for idle/oversized resources and shows savings in ? (not $).
+Hi <Name> ? I built a small tool that scans AWS/Azure for idle/oversized resources and shows savings with the exact fix (? or $).
 
 I can run a free read-only scan on <Company>'s AWS and send a 1-page report: ?You can save ?X/month? + exact fixes. Takes 10 min, no access to change anything.
 
 Worth it? If yes, I?ll share a read-only IAM policy.
 
 ## LinkedIn post
-Indian startups leak money on AWS silently.
+Teams leak money on cloud silently.
 
 Common wastes I see:
 - idle EC2s (staging/old Jenkins) running 24x7
@@ -31,9 +31,9 @@ Common wastes I see:
 - oversized RDS on default instance sizes
 - S3 buckets with no lifecycle rules
 
-I built CloudSaver ? a read-only AWS scan that gives a simple report: ?You can save ?X/month? with the exact fix per resource. Built for India (?, ap-south-1), not a $500/mo FinOps tool.
+I built CloudSaver - a read-only AWS/Azure scan that gives a simple report: "You can save X/month" with the exact fix per resource. No $500/mo FinOps platform.
 
-I?m offering a free scan for 5 startups this week. Comment ?SCAN? or DM me and I?ll send the read-only setup.
+I?m offering a free scan for 5 teams this week. Comment ?SCAN? or DM me and I?ll send the read-only setup.
 
 ## Follow-up after scan
 Subject: <Company> AWS scan ? ?X/month potential savings

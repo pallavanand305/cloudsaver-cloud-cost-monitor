@@ -1,8 +1,8 @@
-# CloudSaver ? AWS & Azure Cost Waste Monitor for Indian Startups
+# CloudSaver - AWS & Azure Cloud Cost Waste Monitor
 
-A simple, India-first cloud cost waste monitor. It scans your AWS (or Azure) account, flags idle/oversized resources, and shows exactly how many **rupees** you can save ? with the exact fix.
+A simple cloud cost waste monitor. It scans your AWS (or Azure) account, flags idle/oversized resources, and shows exactly how much you can save (in INR by default) ? with the exact fix.
 
-Built for Indian startup CTOs/founders who don't need a $500/month FinOps tool.
+Built for teams who don't need a $500/month FinOps tool.
 
 ## What it detects (AWS)
 - **Idle EC2** (avg CPU < 3% over 14 days) and **underutilized EC2** (right-size candidates)

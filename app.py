@@ -25,7 +25,7 @@ DATA_DIR = BASE / "data"
 DATA_DIR.mkdir(exist_ok=True)
 REPORT_PATH = DATA_DIR / "latest_report.json"
 
-app = FastAPI(title="CloudSaver - AWS Cost & Waste Monitor for Indian Startups")
+app = FastAPI(title="CloudSaver - AWS & Azure Cloud Cost Waste Monitor")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 
@@ -82,7 +82,7 @@ def run_scan(demo: bool | None = None, provider: str | None = None) -> dict[str,
 
 
 def format_inr(amount: float) -> str:
-    # Indian grouping
+    # INR-style grouping
     s = f"{amount:,.0f}"
     # convert 1,234,567 to 12,34,567
     parts = s.replace(",", "")
@@ -127,7 +127,7 @@ def build_email_body(report: dict[str, Any]) -> str:
         for e in report["errors"]:
             lines.append(f"- {e}")
     lines.append("This scan is read-only. Reply to this email to get these fixes applied.")
-    lines.append("CloudSaver - AWS cost & waste monitor for Indian startups")
+    lines.append("CloudSaver - cloud cost & waste monitor")
     return "\n".join(lines)
 
 
