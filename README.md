@@ -24,7 +24,7 @@ Built for Indian startup CTOs/founders who don't need a $500/month FinOps tool.
 
 ## Quick start (demo)
 ```powershell
-cd aws-cost-saver
+cd cloudsaver-cloud-cost-monitor
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
