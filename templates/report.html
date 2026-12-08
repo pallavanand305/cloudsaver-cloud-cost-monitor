@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudSaver Savings Report - {{ report.company_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink:#14201d; --muted:#5f6f6b; --line:#d7e3df; --brand:#0f766e; --bg:#fff; }
+    *{box-sizing:border-box;} body{margin:0;font-family:'Manrope',system-ui,sans-serif;color:var(--ink);background:#eef3f1;}
+    .page{max-width:1000px;margin:24px auto;background:#fff;padding:40px 44px;border:1px solid var(--line);}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid #d7efe9;padding-bottom:20px;margin-bottom:24px;}
+    .brand{display:flex;gap:12px;align-items:center;}.logo{width:44px;height:44px;background:var(--brand);color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;}
+    .name{font-size:24px;font-weight:800;}.sub{color:var(--muted);font-size:13px;margin-top:2px;}
+    .meta{text-align:right;font-size:13px;color:var(--muted);line-height:1.8;}
+    .meta strong{color:var(--ink);}
+    h1{font-size:32px;margin:0 0 6px;letter-spacing:-0.02em;} .lead{color:var(--muted);margin:0 0 24px;font-size:15px;}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+    .kpi{border:1px solid var(--line);border-radius:12px;padding:18px;} .kpi-label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+    .kpi-value{font-size:28px;font-weight:800;}.kpi-main .kpi-value{color:var(--brand);}
+    .note{font-size:12px;color:var(--muted);margin-top:6px;}
+    h2{font-size:18px;margin:26px 0 12px;} 
+    table{width:100%;border-collapse:collapse;font-size:12px;} th,td{padding:10px 8px;border-bottom:1px solid #e8eeec;vertical-align:top;text-align:left;}
+    th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:800;}
+    .sev{display:inline-block;padding:3px 8px;border-radius:999px;font-size:9px;font-weight:800;text-transform:uppercase;}
+    .sev-high{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;} .sev-medium{background:#fffbeb;color:#b45309;border:1px solid #fde68a;} .sev-low{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;}
+    .money{font-weight:800;color:#0a5f59;white-space:nowrap;} .mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;}
+    .muted{color:var(--muted);} .total-row td{font-weight:800;background:#f7fbfa;border-top:2px solid #d7efe9;}
+    .footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;font-size:12px;color:var(--muted);}
+    .cta{margin-top:22px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:18px 20px;font-size:14px;}
+    .cta strong{color:var(--brand);}
+    .actions{max-width:1000px;margin:10px auto 0;display:flex;gap:10px;justify-content:flex-end;padding:0 6px;}
+    .btn{background:var(--brand);color:#fff;border:0;padding:10px 16px;border-radius:8px;font:600 13px Manrope,sans-serif;cursor:pointer;text-decoration:none;}
+    .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+    @media print { body{background:#fff;} .page{margin:0;border:0;padding:20px;max-width:none;} .actions{display:none;} .kpi{-webkit-print-color-adjust:exact;print-color-adjust:exact;} }
+  </style>
+</head>
+<body>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/">Back to dashboard</a>
+    <button class="btn" onclick="window.print()">Save as PDF</button>
+  </div>
+  <div class="page">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">?</div>
+        <div>
+          <div class="name">CloudSaver</div>
+          <div class="sub">AWS cost & waste monitor for Indian startups</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div><strong>{{ report.company_name }}</strong></div>
+        <div>Account: {{ report.get('account_id','n/a') }}</div>
+        <div>Regions: {{ report.regions | join(', ') }}</div>
+        <div>Generated: {{ report.generated_at[:19].replace('T',' ') }} UTC</div>
+        <div>{% if report.get('demo') %}<strong style="color:#c2410c">DEMO DATA</strong>{% else %}<strong style="color:#166534">LIVE SCAN</strong>{% endif %}</div>
+      </div>
+    </div>
+
+    <h1>AWS Waste & Savings Report</h1>
+    <p class="lead">Read-only scan of your AWS account. Each finding includes the estimated monthly saving in INR and the exact fix.</p>
+
+    <div class="kpis">
+      <div class="kpi kpi-main">
+        <div class="kpi-label">Potential monthly savings</div>
+        <div class="kpi-value">?{{ format_inr(report.total_monthly_savings_inr) }}</div>
+        <div class="note">per month</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Annual savings</div>
+        <div class="kpi-value">?{{ format_inr(report.annual_savings_inr) }}</div>
+        <div class="note">if fixes applied</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Issues found</div>
+        <div class="kpi-value">{{ report.finding_count }}</div>
+        <div class="note">across {{ report.regions|length }} region(s)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Month-to-date spend</div>
+        <div class="kpi-value">{% if report.get('billing',{}).get('available') %}?{{ format_inr(report.billing.mtd_inr) }}{% else %}N/A{% endif %}</div>
+        <div class="note">{% if report.get('billing',{}).get('available') %}AWS Cost Explorer{% else %}connect Cost Explorer{% endif %}</div>
+      </div>
+    </div>
+
+    <h2>Findings & exact fixes (priority order)</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Severity</th><th>Service</th><th>Resource</th><th>Region</th><th>Issue</th><th>Save / month</th><th>Exact fix</th></tr>
+      </thead>
+      <tbody>
+        {% for f in report.findings %}
+        <tr>
+          <td class="muted">{{ loop.index }}</td>
+          <td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+          <td>{{ f.service }}</td>
+          <td class="mono">{{ f.resource_id }}</td>
+          <td class="muted">{{ f.region }}</td>
+          <td><strong>{{ f.issue }}</strong><div class="muted" style="margin-top:4px;line-height:1.6">{{ f.detail }}</div></td>
+          <td class="money">?{{ format_inr(f.monthly_savings_inr) }}</td>
+          <td style="line-height:1.7">{{ f.fix }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+          <td colspan="6">Total potential savings</td>
+          <td class="money">?{{ format_inr(report.total_monthly_savings_inr) }}/mo</td>
+          <td>?{{ format_inr(report.annual_savings_inr) }}/year</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cta">
+      <strong>Next step:</strong> Apply the HIGH severity fixes first (unattached EBS, idle EC2, unused EIPs/load balancers). These are usually safe, quick wins.
+      CloudSaver can re-scan weekly and send a "You can save ?X" report to your team.
+      <div style="margin-top:8px;color:#5f6f6b;">Pricing: 20% of verified savings or ?3,000??15,000/month. Read-only access only ? no changes are made automatically.</div>
+    </div>
+
+    <div class="footer">
+      <span>CloudSaver &middot; AWS cost & waste monitor for Indian startups</span>
+      <span>Confidential &middot; Read-only scan &middot; Estimates based on usage & public pricing</span>
+    </div>
+  </div>
+</body>
+</html>

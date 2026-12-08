@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudSaver - AWS Cost Waste Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">?</div>
+        <div>
+          <div class="brand-name">CloudSaver</div>
+          <div class="brand-sub">AWS cost & waste monitor for Indian startups</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill {% if settings.demo_mode %}pill-demo{% else %}pill-live{% endif %}">
+          {% if report and report.get('demo') %}DEMO DATA{% elif settings.demo_mode %}DEMO MODE{% else %}LIVE AWS{% endif %}
+        </span>
+        <form action="/scan" method="post" style="display:inline">
+          <input type="hidden" name="demo" value="{% if settings.demo_mode %}true{% else %}false{% endif %}">
+          <input type="hidden" name="provider" value="{{ settings.provider }}">
+          <button class="btn btn-primary" type="submit">Run Scan</button>
+        </form>
+        <form action="/scan" method="post" style="display:inline">
+          <input type="hidden" name="demo" value="true">
+          <input type="hidden" name="provider" value="aws">
+          <button class="btn btn-ghost" type="submit">Demo AWS</button>
+        </form>
+        <form action="/scan" method="post" style="display:inline">
+          <input type="hidden" name="demo" value="true">
+          <input type="hidden" name="provider" value="azure">
+          <button class="btn btn-ghost" type="submit">Demo Azure</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">FOR CTOs & FOUNDERS</p>
+        <h1>Find cloud waste. <span class="accent">Save rupees.</span></h1>
+        <p class="hero-copy">Scans your AWS or Azure account for idle and oversized resources, then tells you exactly what to fix ? in ?. Built for Indian startups who don't need a $500/mo FinOps tool.</p>
+      </div>
+      <div class="hero-meta">
+        <div class="meta-item"><span class="meta-label">Account</span><span class="meta-value">{{ settings.company_name }}</span></div>
+        <div class="meta-item"><span class="meta-label">Provider</span><span class="meta-value">{{ (report.provider if report else settings.provider) | upper }}</span></div>
+        <div class="meta-item"><span class="meta-label">Regions</span><span class="meta-value">{{ (report.regions if report else settings.regions) | join(', ') }}</span></div>
+        <div class="meta-item"><span class="meta-label">FX rate</span><span class="meta-value">1 USD = ?{{ "%.0f"|format(settings.usd_to_inr) }}</span></div>
+      </div>
+    </section>
+
+    {% if not report %}
+    <section class="empty">
+      <div class="empty-card">
+        <div class="empty-icon">??</div>
+        <h2>No scan yet</h2>
+        <p>Run your first scan to detect idle EC2, unattached EBS, unused Elastic IPs, oversized RDS, and S3 lifecycle waste.</p>
+        <div class="empty-actions">
+          <form action="/scan" method="post"><input type="hidden" name="demo" value="true"><button class="btn btn-primary" type="submit">Run demo scan</button></form>
+          <p class="muted small">Or set AWS credentials in <code>.env</code> and switch <code>DEMO_MODE=false</code> for a live scan.</p>
+        </div>
+      </div>
+    </section>
+    {% else %}
+
+    <section class="kpis">
+      <div class="card kpi kpi-main">
+        <div class="kpi-label">Potential monthly savings</div>
+        <div class="kpi-value">?{{ format_inr(report.total_monthly_savings_inr) }}</div>
+        <div class="kpi-note">?{{ format_inr(report.annual_savings_inr) }} / year if you fix these</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Issues found</div>
+        <div class="kpi-value">{{ report.finding_count }}</div>
+        <div class="kpi-note">Across {{ report.regions | length }} region(s)</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">USD equivalent</div>
+        <div class="kpi-value">${{ "%.0f"|format(report.total_monthly_savings_usd) }}</div>
+        <div class="kpi-note">At ?{{ "%.0f"|format(report.usd_to_inr) }} / USD</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Last scan</div>
+        <div class="kpi-value kpi-small">{{ report.generated_at[:19].replace('T',' ') }} UTC</div>
+        <div class="kpi-note">{% if report.get('errors') %}<span class="warn">{{ report.errors|length }} scan warning(s)</span>{% else %}<span class="ok">No scan errors</span>{% endif %}</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h3>Savings by service</h3>
+          <span class="muted small">Where your money is leaking</span>
+        </div>
+        <div class="chart-wrap"><canvas id="svcChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Top fixes (by impact)</h3>
+          <span class="muted small">Do these first</span>
+        </div>
+        <div class="top-fixes">
+          {% for f in report.findings[:5] %}
+          <div class="fix-row">
+            <div class="fix-rank">{{ loop.index }}</div>
+            <div class="fix-body">
+              <div class="fix-title">{{ f.issue }} <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></div>
+              <div class="fix-meta">{{ f.service }} ? {{ f.resource_id }}</div>
+            </div>
+            <div class="fix-money">?{{ format_inr(f.monthly_savings_inr) }}<span>/mo</span></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head row-between">
+        <div>
+          <h3>All findings</h3>
+          <span class="muted small">Exact issue + exact fix for every resource</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <a class="btn btn-ghost" href="/report/print" target="_blank">Download PDF report</a>
+          <form action="/email-report" method="post" style="margin:0">
+            <button class="btn btn-ghost" type="submit">Email weekly report</button>
+          </form>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Service</th>
+              <th>Resource</th>
+              <th>Region</th>
+              <th>Issue</th>
+              <th>Monthly save</th>
+              <th>Exact fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in report.findings %}
+            <tr>
+              <td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+              <td><span class="svc">{{ f.service }}</span></td>
+              <td class="mono">{{ f.resource_id }}</td>
+              <td class="muted">{{ f.region }}</td>
+              <td>
+                <div class="issue">{{ f.issue }}</div>
+                <div class="detail">{{ f.detail }}</div>
+              </td>
+              <td class="money">?{{ format_inr(f.monthly_savings_inr) }}<div class="muted small">${{ "%.2f"|format(f.monthly_savings_usd) }}</div></td>
+              <td class="fix-text">{{ f.fix }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if report.get('billing') and report.billing.get('available') %}
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h3>AWS spend (Cost Explorer)</h3>
+          <span class="muted small">Actual bill context ? month-to-date: <strong>?{{ format_inr(report.billing.mtd_inr) }}</strong> (${{ "%.2f"|format(report.billing.mtd_usd) }})</span>
+        </div>
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Top services by spend (30 days)</h3>
+          <span class="muted small">Where your AWS bill goes</span>
+        </div>
+        <div class="top-fixes">
+          {% for s in report.billing.last_30d_by_service[:7] %}
+          <div class="fix-row">
+            <div class="fix-rank">{{ loop.index }}</div>
+            <div class="fix-body">
+              <div class="fix-title">{{ s.service }}</div>
+              <div class="fix-meta">Last 30 days</div>
+            </div>
+            <div class="fix-money">?{{ format_inr(s.inr) }}<span>/mo</span></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    {% elif report.get('billing') %}
+    <section class="card">
+      <div class="card-head"><h3>AWS spend (Cost Explorer)</h3><span class="muted small">{{ report.billing.note }}</span></div>
+    </section>
+    {% endif %}
+
+    {% if report.get('errors') %}
+    <section class="card card-warn">
+      <div class="card-head"><h3>Scan warnings</h3></div>
+      <ul class="errors">
+        {% for e in report.errors %}<li>{{ e }}</li>{% endfor %}
+      </ul>
+      <p class="muted small">Warnings usually mean missing permissions or a service not enabled in a region. The rest of the scan still completed.</p>
+    </section>
+    {% endif %}
+
+    <section class="card trust">
+      <div class="trust-item"><div class="trust-title">Read-only access</div><div class="muted small">Uses AWS read-only APIs (Describe*, Get*, List*). It never modifies resources.</div></div>
+      <div class="trust-item"><div class="trust-title">India-first</div><div class="muted small">INR pricing, IST-friendly reports, built for ap-south-1 startups.</div></div>
+      <div class="trust-item"><div class="trust-title">2-minute setup</div><div class="muted small">Connect via IAM read-only credentials. First savings report in minutes.</div></div>
+    </section>
+    {% endif %}
+
+    <footer class="footer">
+      <span>CloudSaver &middot; Built for Indian startups</span>
+      <span class="muted">Pricing: 20% of verified savings or ?3,000??15,000/month</span>
+    </footer>
+  </div>
+
+  {% if report %}
+  <script>
+    const data = {{ report.by_service_inr | tojson }};
+    const labels = Object.keys(data);
+    const values = Object.values(data);
+    const ctx = document.getElementById('svcChart');
+    if (ctx && labels.length) {
+      new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Monthly savings (INR)', data: values, backgroundColor: ['#0f766e','#14b8a6','#f59e0b','#f97316','#64748b','#0ea5e9','#6366f1'], borderRadius: 8, borderSkipped: false }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#475569', font: {family:'Manrope'} } },
+                    y: { grid: { color: '#e7ecef' }, ticks: { color: '#475569', callback: v => '?' + Number(v).toLocaleString('en-IN') } } } }
+      });
+    }
+    const billing = {{ (report.billing if report.get('billing') else {}) | tojson }};
+    const tctx = document.getElementById('trendChart');
+    if (tctx && billing.daily_trend && billing.daily_trend.length) {
+      new Chart(tctx, {
+        type: 'line',
+        data: { labels: billing.daily_trend.map(d=>d.date.slice(5)), datasets: [{ label: 'Daily spend (INR)', data: billing.daily_trend.map(d=>d.inr), borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.08)', fill: true, tension: 0.35, pointRadius: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#475569' } },
+                    y: { grid: { color: '#e7ecef' }, ticks: { color: '#475569', callback: v => '?' + Number(v).toLocaleString('en-IN') } } } }
+      });
+    }
+  </script>
+  {% endif %}
+</body>
+</html>
